@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<title>İxtisas Seçimi</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root{
+    --ink:#1c2230;
+    --paper:#f3f1ea;
+    --line:#d8d3c4;
+    --accent:#9c3d2e;
+    --accent2:#2f5d50;
+    --gold:#b8893f;
+    --muted:#6b6557;
+    --white:#fffdf8;
+    --danger:#9c3d2e;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Georgia', 'Times New Roman', serif;
+    background:var(--paper);
+    color:var(--ink);
+  }
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:18px 28px;border-bottom:2px solid var(--ink);
+    background:var(--white);
+  }
+  .brand{font-size:22px;letter-spacing:1.5px;font-weight:bold;}
+  .brand span{color:var(--accent);}
+  .steps{display:flex;gap:6px;font-family:Arial,sans-serif;font-size:12px;color:var(--muted);}
+  .step-pill{padding:4px 10px;border:1px solid var(--line);border-radius:20px;}
+  .step-pill.active{background:var(--ink);color:var(--white);border-color:var(--ink);}
+  .save-btn{
+    font-family:Arial,sans-serif;font-weight:bold;font-size:13px;
+    background:var(--accent2);color:#fff;border:none;padding:10px 18px;
+    border-radius:4px;cursor:pointer;letter-spacing:.5px;
+  }
+  .save-btn:hover{background:#244a40;}
+  .wrap{max-width:1180px;margin:0 auto;padding:24px 28px 80px;}
+
+  /* SCREEN A: search form */
+  .card{background:var(--white);border:1px solid var(--line);border-radius:6px;padding:22px;margin-bottom:20px;}
+  .card h2{margin:0 0 14px;font-size:18px;border-bottom:1px solid var(--line);padding-bottom:8px;}
+  .field-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;font-family:Arial,sans-serif;}
+  label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px;}
+  input[type=text],input[type=number]{
+    width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:4px;
+    font-family:Arial,sans-serif;font-size:13px;background:#fbfaf6;
+  }
+  .range-row{display:flex;gap:8px;align-items:center;}
+  .primary-btn{
+    font-family:Arial,sans-serif;font-weight:bold;background:var(--accent);color:#fff;
+    border:none;padding:10px 20px;border-radius:4px;cursor:pointer;font-size:13px;
+  }
+  .primary-btn:hover{background:#7e3024;}
+  .ghost-btn{
+    font-family:Arial,sans-serif;background:transparent;color:var(--ink);
+    border:1px solid var(--line);padding:9px 16px;border-radius:4px;cursor:pointer;font-size:12px;
+  }
+  .ghost-btn:hover{border-color:var(--ink);}
+
+  /* SCREEN B: list + filter */
+  .toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-family:Arial,sans-serif;}
+  .toolbar-left{display:flex;gap:14px;align-items:center;font-size:13px;}
+  .toolbar-left label{display:flex;align-items:center;gap:6px;font-size:12px;text-transform:none;}
+  .small-btn{font-family:Arial,sans-serif;font-size:12px;font-weight:bold;background:var(--ink);color:#fff;
+    border:none;padding:8px 14px;border-radius:4px;cursor:pointer;}
+  .small-btn:hover{background:#000;}
+  .count-tag{font-family:Arial,sans-serif;font-size:12px;color:var(--muted);}
+
+  .layout-cols{display:grid;grid-template-columns:1.5fr 1fr;gap:18px;align-items:start;}
+  .list-panel{background:var(--white);border:1px solid var(--line);border-radius:6px;max-height:640px;overflow-y:auto;}
+  .row{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #ece8da;font-size:12.5px;font-family:Arial,sans-serif;cursor:pointer;}
+  .row:hover{background:#f8f5ec;}
+  .row .ds{color:var(--accent);font-weight:bold;width:28px;}
+  .row .code{color:var(--muted);width:48px;}
+  .row .uni{flex:2;}
+  .row .spec{flex:1.4;font-weight:bold;}
+  .row .lang{width:34px;text-align:center;font-weight:bold;color:var(--accent2);}
+  .row .nums{width:160px;text-align:right;color:var(--muted);}
+  .row .score{width:60px;text-align:right;font-weight:bold;color:var(--ink);}
+  .row .add{width:24px;text-align:center;color:var(--accent2);font-weight:bold;font-size:16px;}
+  .row.picked{opacity:.35;pointer-events:none;}
+  .order-icon{
+    width:18px;height:18px;border-radius:50%;border:2px solid #4caf50;
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;
+    cursor:pointer;
+  }
+  .order-icon::after{content:"";width:7px;height:7px;border-radius:50%;background:#4caf50;}
+  .row.picked .order-icon{border-color:var(--accent);}
+  .row.picked .order-icon::after{background:var(--accent);}
+  .row .ordernum{width:34px;text-align:right;font-weight:bold;color:var(--muted);}
+  .row.picked .ordernum{color:var(--accent);}
+
+  /* filter panel */
+  .filter-panel{background:var(--white);border:1px solid var(--line);border-radius:6px;padding:18px;}
+  .filter-panel h3{margin:0 0 12px;font-size:15px;}
+  .facet{margin-bottom:10px;border-bottom:1px solid #ece8da;padding-bottom:8px;}
+  .facet-head{display:flex;justify-content:space-between;align-items:center;cursor:pointer;font-family:Arial,sans-serif;font-weight:bold;font-size:12.5px;padding:4px 0;}
+  .facet-head .chev{font-size:10px;color:var(--muted);}
+  .facet-body{display:none;padding:8px 2px 2px;font-family:Arial,sans-serif;}
+  .facet-body.open{display:block;}
+  .chip-list{display:flex;flex-wrap:wrap;gap:6px;max-height:140px;overflow-y:auto;}
+  .chip{font-size:11px;padding:4px 9px;border:1px solid var(--line);border-radius:12px;cursor:pointer;background:#fbfaf6;}
+  .chip.sel{background:var(--ink);color:#fff;border-color:var(--ink);}
+  .facet-summary{font-size:11px;color:var(--muted);margin-top:4px;}
+  .apply-btn{width:100%;margin-top:10px;font-family:Arial,sans-serif;font-weight:bold;background:var(--accent2);color:#fff;border:none;padding:11px;border-radius:4px;cursor:pointer;}
+  .apply-btn:hover{background:#244a40;}
+
+  /* SCREEN C: selection / 15 list */
+  .picked-panel{background:var(--white);border:1px solid var(--line);border-radius:6px;padding:16px;}
+  .picked-panel h3{margin:0 0 4px;font-size:15px;}
+  .picked-panel .hint{font-family:Arial,sans-serif;font-size:11px;color:var(--muted);margin-bottom:10px;}
+  .picked-item{
+    display:flex;align-items:center;gap:8px;background:#fbfaf6;border:1px solid var(--line);
+    border-radius:5px;padding:8px 10px;margin-bottom:6px;font-family:Arial,sans-serif;font-size:12px;cursor:grab;
+  }
+  .picked-item .order{width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;flex-shrink:0;}
+  .picked-item .info{flex:1;line-height:1.35;}
+  .picked-item .info b{display:block;}
+  .picked-item .del{color:var(--danger);font-weight:bold;cursor:pointer;font-size:15px;padding:0 4px;}
+  .picked-item.sortable-ghost{opacity:.3;}
+  .empty-slot{font-family:Arial,sans-serif;font-size:12px;color:var(--muted);border:1px dashed var(--line);border-radius:5px;padding:10px;text-align:center;margin-bottom:6px;}
+
+  .removed-box{margin-top:16px;border-top:2px dashed var(--line);padding-top:10px;}
+  .removed-box h4{margin:0 0 8px;font-size:12.5px;font-family:Arial,sans-serif;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+  .removed-item{display:flex;align-items:center;gap:8px;background:#f4ece8;border:1px solid #e3d2cb;border-radius:5px;
+    padding:7px 10px;margin-bottom:6px;font-family:Arial,sans-serif;font-size:11.5px;}
+  .removed-item .info{flex:1;text-decoration:line-through;color:var(--muted);}
+  .restore-btn{font-family:Arial,sans-serif;font-size:11px;font-weight:bold;background:var(--accent2);color:#fff;
+    border:none;padding:5px 10px;border-radius:4px;cursor:pointer;white-space:nowrap;}
+
+  .hidden{display:none !important;}
+
+  /* PDF preview modal */
+  .modal-bg{position:fixed;inset:0;background:rgba(20,18,14,.55);display:flex;align-items:center;justify-content:center;z-index:50;}
+  .modal{background:var(--white);width:680px;max-width:92vw;max-height:88vh;overflow-y:auto;border-radius:6px;padding:0;}
+  .modal-head{display:flex;justify-content:space-between;align-items:center;padding:16px 22px;border-bottom:2px solid var(--ink);font-family:Arial,sans-serif;}
+  .modal-head h3{margin:0;font-family:Georgia,serif;}
+  .modal-body{padding:24px 30px;}
+  .pdf-title{text-align:center;margin-bottom:4px;font-size:20px;letter-spacing:1px;}
+  .pdf-sub{text-align:center;color:var(--muted);font-family:Arial,sans-serif;font-size:12px;margin-bottom:20px;}
+  .pdf-row{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid #ece8da;font-family:Arial,sans-serif;font-size:12.5px;align-items:center;}
+  .pdf-row .n{width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;flex-shrink:0;}
+  .pdf-row .t{flex:1;line-height:1.4;}
+  .pdf-row .t b{display:block;font-size:13px;}
+  .close-x{cursor:pointer;font-size:20px;color:var(--muted);background:none;border:none;}
+  .modal-actions{display:flex;gap:10px;padding:16px 22px;border-top:1px solid var(--line);justify-content:flex-end;}
+  .print-head{display:flex;align-items:center;gap:14px;border-bottom:2px solid var(--ink);padding-bottom:12px;margin-bottom:14px;}
+  .print-head .logo{font-size:22px;font-weight:bold;letter-spacing:1px;}
+  .print-head .logo span{color:var(--accent);}
+  .print-head .meta{flex:1;text-align:right;font-family:Arial,sans-serif;font-size:11px;color:var(--muted);line-height:1.5;}
+  .print-table{width:100%;border-collapse:collapse;font-family:Arial,sans-serif;font-size:11.5px;}
+  .print-table th{text-align:left;border-bottom:2px solid var(--ink);padding:6px 6px;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);}
+  .print-table td{padding:7px 6px;border-bottom:1px solid #e6e2d4;vertical-align:top;}
+  .print-table td.n{width:26px;color:var(--accent);font-weight:bold;}
+
+  @media print{
+    body *{visibility:hidden;}
+    #pdfPreviewBody, #pdfPreviewBody *{visibility:visible;}
+    #pdfPreviewBody{position:absolute;top:0;left:0;width:100%;padding:0;}
+    .modal-bg, .modal-head, .modal-actions{display:none !important;}
+    .modal{position:static;max-height:none;overflow:visible;width:100%;}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">KAİNAT<span>.</span> İXTİSAS SEÇİMİ</div>
+  <div class="steps">
+    <div class="step-pill" id="pill1">1. Axtarış</div>
+    <div class="step-pill" id="pill2">2. Siyahı / Filter</div>
+    <div class="step-pill" id="pill3">3. Seçim (15)</div>
+  </div>
+  <button class="save-btn" onclick="openPdfPreview()">Yaddaşa yaz</button>
+</div>
+
+<div class="wrap">
+
+  <!-- SCREEN 1: SEARCH -->
+  <div id="screen1">
+    <div class="card">
+      <h2>Tələbə axtarışı</h2>
+      <div class="field-grid">
+        <div><label>Soyadı</label><input id="f_soyad" type="text" value="Bayramzadə"></div>
+        <div><label>Adı</label><input id="f_ad" type="text" value="Aydan"></div>
+        <div><label>Ata adı</label><input id="f_ata" type="text" value="Namiq"></div>
+        <div><label>FİN kodu</label><input id="f_fin" type="text" placeholder="AA1A1A1"></div>
+        <div><label>Telefon</label><input id="f_tel" type="text" placeholder="+994 ..."></div>
+        <div><label>Toplanılan ballar</label><input id="f_ball" type="number" value="423.6"></div>
+      </div>
+      <div style="margin-top:16px;">
+        <button class="primary-btn" onclick="goStep(2)">Axtar və davam et</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN 2: LIST + FILTER -->
+  <div id="screen2" class="hidden">
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <b id="studentName">AĞAKİŞİYEV RUSLAN XANLAR</b>
+        <span class="count-tag" id="resultCount"></span>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <button class="small-btn" onclick="autoSort()">Avtomatik sırala</button>
+        <button class="small-btn" id="filterToggleBtn" onclick="toggleFilter()">Filter</button>
+        <button class="ghost-btn" onclick="goStep(3)">Seçimə keç (<span id="pickedCountMini">0</span>/15)</button>
+      </div>
+    </div>
+
+    <div class="layout-cols">
+      <div class="list-panel" id="listPanel"></div>
+
+      <div>
+        <div class="filter-panel hidden" id="filterPanel"></div>
+        <div class="picked-panel" id="miniPicked" style="margin-top:0;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN 3: FINAL SELECTION -->
+  <div id="screen3" class="hidden">
+    <div class="toolbar">
+      <b>Seçilmiş 15 ixtisas (sıra üzrə)</b>
+      <button class="ghost-btn" onclick="goStep(2)">← Siyahıya qayıt</button>
+    </div>
+    <div class="layout-cols" style="grid-template-columns:1fr;">
+      <div class="picked-panel">
+        <h3>Sıralama</h3>
+        <div class="hint">Sürüşdürərək sırasını dəyişə bilərsiniz. Silinən ixtisas aşağıdakı "Silinmişlər" bölməsinə düşür, oradan geri qaytarmaq mümkündür.</div>
+        <div id="pickedList"></div>
+        <div class="removed-box">
+          <h4>Silinmişlər</h4>
+          <div id="removedList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ---------------- MOCK DATA ---------------- */
+const UNIS = ["ADA Universiteti (Bakı)","Azərbaycan Dövlət İqtisad Universiteti (Bakı)","Azərbaycan Dövlət Neft və Sənaye Universiteti (Bakı)","(Ö) Xəzər Universiteti (Bakı)","Bakı Mühəndislik Universiteti (Bakı)","Azərbaycan Memarlıq və İnşaat Universiteti (Bakı)","Azərbaycan Texniki Universiteti (Bakı)","Sumqayıt Dövlət Universiteti (Sumqayıt)","Azərbaycan Turizm və Menecment Universiteti (Bakı)"];
+const SPECS = [["İqtisadiyyat",2100,650],["Biznesin idarə edilməsi",2125,80],["Mühasibat",1485,450],["Marketinq",1760,200],["Menecment",1020,200],["Turizm işinin təşkili",1635,600]];
+const LANGS = ["AZ","İN","TÜ"];
+function rnd(a,b){return Math.round((a+Math.random()*(b-a))*10)/10;}
+let DATA = [];
+let id=131000;
+for(let i=0;i<46;i++){
+  const uni = UNIS[i%UNIS.length];
+  const spec = SPECS[i%SPECS.length];
+  const lang = LANGS[i%LANGS.length];
+  const score = rnd(150,650);
+  DATA.push({
+    id: id++, ds: i+1, uni, spec: spec[0], code: spec[1], dsCap: spec[2],
+    plan: [10,20,25,30,80,90,125][i%7], lang, score,
+    threshold: rnd(150,2500)*1, paid: i%4===0
+  });
+}
+DATA.sort((a,b)=>b.score-a.score);
+
+let filtered = [...DATA];
+let picked = [];   // ordered array of items (max 15)
+let removed = [];  // removed items with their original position in `picked`
+
+/* ---------------- FACETS ---------------- */
+const FACETS = [
+  {key:'grup', label:'QRUP', options:['I','II','III','IV','V'], selected:new Set(['I'])},
+  {key:'rayon', label:'RAYON', options:['Bakı','Cəlilabad','Gəncə','Lənkəran','Mingəçevir','Naxçıvan','Qazax','Quba','Sumqayıt','Zaqatala','Şamaxı','Şəki'], selected:new Set(['Bakı','Mingəçevir','Sumqayıt'])},
+  {key:'unitype', label:'UNİVERSİTETİN NÖVÜ', options:['Dövlət məktəbi','Özəl məktəb'], selected:new Set(['Dövlət məktəbi','Özəl məktəb'])},
+  {key:'uni', label:'UNİVERSİTET', options:UNIS, selected:new Set(UNIS)},
+  {key:'tedrisnovu', label:'TƏDRİSİN NÖVÜ', options:['Əyani','Qiyabi'], selected:new Set(['Əyani','Qiyabi'])},
+  {key:'ixtisas', label:'İXTİSAS', options:SPECS.map(s=>s[0]), selected:new Set(SPECS.map(s=>s[0]))},
+  {key:'dil', label:'TƏDRİS DİLİ', options:LANGS, selected:new Set(LANGS)},
+];
+
+/* ---------------- NAV ---------------- */
+function goStep(n){
+  document.getElementById('screen1').classList.toggle('hidden', n!==1);
+  document.getElementById('screen2').classList.toggle('hidden', n!==2);
+  document.getElementById('screen3').classList.toggle('hidden', n!==3);
+  ['pill1','pill2','pill3'].forEach((p,i)=>document.getElementById(p).classList.toggle('active', i===n-1));
+  if(n===2){ document.getElementById('studentName').textContent =
+      (document.getElementById('f_soyad').value+' '+document.getElementById('f_ad').value+' '+document.getElementById('f_ata').value).toUpperCase();
+      renderList(); renderMiniPicked(); }
+  if(n===3){ renderPickedFull(); renderRemoved(); }
+}
+
+/* ---------------- LIST RENDER ---------------- */
+function renderList(){
+  const panel = document.getElementById('listPanel');
+  document.getElementById('resultCount').textContent = filtered.length + ' nəticə';
+  panel.innerHTML = filtered.map(item=>{
+    const pIdx = picked.findIndex(p=>p.id===item.id);
+    const isPicked = pIdx!==-1;
+    return `<div class="row ${isPicked?'picked':''}">
+      <div class="order-icon" onclick="event.stopPropagation();addToPicked(${item.id})" title="${isPicked?'Seçilib':'Seçimə əlavə et'}"></div>
+      <div class="ds">DS</div>
+      <div class="code">${item.id}</div>
+      <div class="uni">${item.uni}</div>
+      <div class="spec">${item.spec}</div>
+      <div class="lang">${item.lang}</div>
+      <div class="nums">(C:${item.code}, DS:${item.dsCap}, P:${item.plan})</div>
+      <div class="score">${item.score}</div>
+      <div class="ordernum">${isPicked ? (pIdx+1) : 0}</div>
+    </div>`;
+  }).join('') || '<div style="padding:20px;font-family:Arial,sans-serif;color:var(--muted);">Nəticə tapılmadı</div>';
+}
+
+function autoSort(){
+  filtered.sort((a,b)=>b.score-a.score);
+  renderList();
+}
+
+function addToPicked(itemId){
+  if(picked.length>=15){ alert('Maksimum 15 ixtisas seçə bilərsiniz. Siyahıdan birini silin.'); return; }
+  if(picked.find(p=>p.id===itemId)) return;
+  const item = DATA.find(d=>d.id===itemId);
+  picked.push(item);
+  renderList();
+  renderMiniPicked();
+}
+
+/* ---------------- FILTER PANEL ---------------- */
+function toggleFilter(){
+  const panel = document.getElementById('filterPanel');
+  if(panel.classList.contains('hidden')){
+    panel.classList.remove('hidden');
+    renderFilterPanel();
+  } else {
+    panel.classList.add('hidden');
+  }
+}
+function renderFilterPanel(){
+  const panel = document.getElementById('filterPanel');
+  panel.innerHTML = '<h3>Filterlər</h3>' + FACETS.map(f=>`
+    <div class="facet">
+      <div class="facet-head" onclick="toggleFacet('${f.key}')">
+        <span>${f.label}</span><span class="chev" id="chev_${f.key}">▾</span>
+      </div>
+      <div class="facet-body" id="body_${f.key}">
+        <div class="chip-list">
+          ${f.options.map(o=>`<span class="chip ${f.selected.has(o)?'sel':''}" onclick="toggleOption('${f.key}','${o.replace(/'/g,"\\'")}')">${o}</span>`).join('')}
+        </div>
+      </div>
+      <div class="facet-summary" id="sum_${f.key}">Seçilmiş: ${summarize(f)}</div>
+    </div>
+  `).join('') + '<button class="apply-btn" onclick="applyFilters()">TƏTBİQ ET</button>';
+}
+function summarize(f){
+  if(f.selected.size===f.options.length) return 'Hamısı';
+  if(f.selected.size===0) return 'Heç biri';
+  return [...f.selected].join(', ');
+}
+function toggleFacet(key){
+  document.getElementById('body_'+key).classList.toggle('open');
+  const c = document.getElementById('chev_'+key);
+  c.textContent = document.getElementById('body_'+key).classList.contains('open') ? '▴' : '▾';
+}
+function toggleOption(key, opt){
+  const f = FACETS.find(x=>x.key===key);
+  if(f.selected.has(opt)) f.selected.delete(opt); else f.selected.add(opt);
+  renderFilterPanel();
+  // re-open the facet body that was just used
+  document.getElementById('body_'+key).classList.add('open');
+  document.getElementById('chev_'+key).textContent='▴';
+}
+function applyFilters(){
+  const uniSel = FACETS.find(f=>f.key==='uni').selected;
+  const specSel = FACETS.find(f=>f.key==='ixtisas').selected;
+  const langSel = FACETS.find(f=>f.key==='dil').selected;
+  filtered = DATA.filter(d=> uniSel.has(d.uni) && specSel.has(d.spec) && langSel.has(d.lang));
+  filtered.sort((a,b)=>b.score-a.score);
+  document.getElementById('filterPanel').classList.add('hidden');
+  renderList();
+}
+
+/* ---------------- MINI PICKED (screen 2 sidebar) ---------------- */
+function renderMiniPicked(){
+  document.getElementById('pickedCountMini').textContent = picked.length;
+  const box = document.getElementById('miniPicked');
+  box.innerHTML = `<h3>Seçilmişlər (${picked.length}/15)</h3>
+    <div class="hint">Siyahıdan "+" işarəsinə klikləyərək əlavə edin.</div>
+    <div id="miniPickedItems"></div>`;
+  const itemsBox = box.querySelector('#miniPickedItems');
+  itemsBox.innerHTML = picked.map((p,i)=>`
+    <div class="picked-item" data-id="${p.id}">
+      <div class="order">${i+1}</div>
+      <div class="info"><b>${p.spec}</b>${p.uni}</div>
+      <div class="del" onclick="removeFromPicked(${p.id})">✕</div>
+    </div>`).join('') || '<div class="empty-slot">Hələ heç nə seçilməyib</div>';
+  Sortable.create(itemsBox, {animation:150, handle:'.picked-item', onEnd:syncOrderFromDom('miniPickedItems')});
+}
+
+/* ---------------- FULL PICKED (screen 3) ---------------- */
+function renderPickedFull(){
+  const box = document.getElementById('pickedList');
+  box.innerHTML = picked.map((p,i)=>`
+    <div class="picked-item" data-id="${p.id}">
+      <div class="order">${i+1}</div>
+      <div class="info"><b>${p.spec} — ${p.uni}</b>DS:${p.id} · Bal: ${p.score} · Dil: ${p.lang}</div>
+      <div class="del" onclick="removeFromPicked(${p.id})">✕</div>
+    </div>`).join('');
+  for(let i=picked.length;i<15;i++){
+    box.innerHTML += `<div class="empty-slot">${i+1}. Boş yer</div>`;
+  }
+  Sortable.create(box, {animation:150, handle:'.picked-item', draggable:'.picked-item', onEnd:syncOrderFromDom('pickedList')});
+}
+
+function syncOrderFromDom(containerId){
+  return function(){
+    const container = document.getElementById(containerId);
+    const ids = [...container.querySelectorAll('.picked-item')].map(el=>parseInt(el.dataset.id));
+    picked = ids.map(id=>picked.find(p=>p.id===id));
+    renderPickedFull();
+    renderMiniPicked();
+  };
+}
+
+function removeFromPicked(itemId){
+  const idx = picked.findIndex(p=>p.id===itemId);
+  if(idx===-1) return;
+  const [item] = picked.splice(idx,1);
+  removed.push(item);
+  renderPickedFull();
+  renderRemoved();
+  renderMiniPicked();
+  renderList();
+}
+
+function renderRemoved(){
+  const box = document.getElementById('removedList');
+  box.innerHTML = removed.map(p=>`
+    <div class="removed-item">
+      <div class="info">${p.spec} — ${p.uni} (DS:${p.id})</div>
+      <button class="restore-btn" onclick="restoreItem(${p.id})">Geri qaytar</button>
+    </div>`).join('') || '<div style="font-family:Arial,sans-serif;font-size:11.5px;color:var(--muted);">Silinmiş ixtisas yoxdur</div>';
+}
+
+function restoreItem(itemId){
+  if(picked.length>=15){ alert('Seçim siyahısı doludur (15). Əvvəlcə bir ixtisas silin.'); return; }
+  const idx = removed.findIndex(p=>p.id===itemId);
+  const [item] = removed.splice(idx,1);
+  picked.push(item);
+  renderPickedFull();
+  renderRemoved();
+  renderMiniPicked();
+  renderList();
+}
+
+/* ---------------- PDF PREVIEW + EXPORT ---------------- */
+function openPdfPreview(){
+  if(picked.length===0){ alert('PDF yaratmaq üçün əvvəlcə ən azı bir ixtisas seçin.'); return; }
+  const name = (document.getElementById('f_soyad').value+' '+document.getElementById('f_ad').value+' '+document.getElementById('f_ata').value).toUpperCase();
+  const modalBg = document.createElement('div');
+  modalBg.className='modal-bg';
+  modalBg.id='pdfModalBg';
+  modalBg.innerHTML = `
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Yaddaşa yazıldı — Önizləmə</h3>
+        <button class="close-x" onclick="document.getElementById('pdfModalBg').remove()">✕</button>
+      </div>
+      <div class="modal-body" id="pdfPreviewBody">
+        <div class="print-head">
+          <div class="logo">KAİNAT<span>.</span></div>
+          <div class="meta">
+            "KAİNAT" TƏDRİS MƏRKƏZİ — İXTİSAS SEÇİMİ<br>
+            ${name}<br>
+            ${new Date().toLocaleDateString('az-AZ')} ${new Date().toLocaleTimeString('az-AZ')}
+          </div>
+        </div>
+        <table class="print-table">
+          <thead><tr><th>#</th><th>DS</th><th>Universitet</th><th>İxtisas</th><th>Dil</th><th>Bal</th></tr></thead>
+          <tbody>
+            ${picked.map((p,i)=>`<tr>
+              <td class="n">${i+1}</td>
+              <td>${p.id}</td>
+              <td>${p.uni}</td>
+              <td><b>${p.spec}</b></td>
+              <td>${p.lang}</td>
+              <td>${p.score}</td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div class="modal-actions">
+        <button class="ghost-btn" onclick="document.getElementById('pdfModalBg').remove()">Bağla</button>
+        <button class="primary-btn" onclick="window.print()">PDF olaraq yadda saxla / Çap et</button>
+      </div>
+    </div>`;
+  document.body.appendChild(modalBg);
+}
+
+/* init */
+goStep(1);
+</script>
+</body>
+</html>
